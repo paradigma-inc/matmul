@@ -126,8 +126,9 @@ guaranteed to return the same scheme.
 - `w[r][k*7 + i]` is the coefficient of product `r` in the output entry `c[i][k]`.
 
 Entries are integers or strings `"p/q"`. The fields `multiplications` and `elements` give the same
-scheme in readable form, and `z2` and `complexity` follow the catalogue format. The verifier reads
-only `n`, `m`, `u`, `v` and `w`.
+scheme in readable form, and `z2` and `complexity` follow the catalogue format. The verifier checks
+`n`, `m`, `u`, `v` and `w`, and also checks `multiplications` and `elements` against them when
+present.
 
 ## How it was obtained
 
@@ -156,7 +157,8 @@ only `n`, `m`, `u`, `v` and `w`.
    the proof: it does not depend on how the scheme was found.
 
 Obtained with Discovery Wells, [Paradigma](https://paradigma.inc)'s bespoke system for
-autonomous discovery.
+autonomous discovery. The full research graph (the mathematics, failed routes, controls, and checks)
+is on [Flywheel](https://flywheel.paradigma.inc/g/5869db46-6c69-454f-a725-3d14efd1ef2d).
 
 ## Context
 
