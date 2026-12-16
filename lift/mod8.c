@@ -125,13 +125,13 @@ static inline void put_range(u64 *dst, long dpos, const u64 *src, long spos, lon
 
 /* ---- globals of the linearisation ---- */
 static int neff, We;
-static long npairs, Cz, Cm, Cc, Ctot;       /* column offsets: z at Cz=0, m at Cm, c at Cc; Ctot columns */
+static long npairs, Cz, Cm, Cc, Ctot;       /* column offsets: c at Cc=0, z at Cz, m at Cm; Ctot columns */
 static long *poff;
 static u64 *kape;                           /* NV x We */
 static uint16_t *supl; static long *supo;   /* CSR support lists of kape rows */
 static uint8_t *pvec, *d1vec;
 
-/* build row e of [z | m | c] and return const bit */
+/* build row e of [c | z | m] and return const bit */
 static int build_row(long e, u64 *row, int *vars, uint16_t *cnt, u64 *rb, u64 *lin, u64 *K) {
     int a = (int)(e / ((long)nB * nC)), b = (int)((e / nC) % nB), c = (int)(e % nC);
     int nv = 0, cst = d1vec[e];
@@ -351,7 +351,7 @@ int main(int argc, char **argv) {
     for (int s = 0; s < neff; s++) fprintf(fo, " %ld", effvar[s]); fprintf(fo, "\nparticular_ones"); for (long q = 0; q < NV; q++) if (pvec[q]) fprintf(fo, " %ld", q); fprintf(fo, "\n"); fclose(fo);
     free(Sig); free(kap);
 
-    /* ---- steps 3-4: M = [z | m | c] and consistency via RREF of M^T ---- */
+    /* ---- steps 3-4: M = [c | z | m] and consistency via RREF of M^T ---- */
     t = now();
     uint8_t *cvec = malloc(NE);
     mzd_t *M = mzd_init(NE, Ctot);
