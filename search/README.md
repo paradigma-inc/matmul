@@ -21,7 +21,7 @@ patching.
 
 ## What was run
 
-Build, from a clean copy of FlipGraphGPU at commit `ca8ac1c0`:
+Build, on Linux (the `sed` lines use GNU sed), from a clean copy of FlipGraphGPU at commit `ca8ac1c0`:
 
 ```
 sed -i 's/^#pragma once$/#pragma once\n#include <cstdint>/' src/config.cuh
@@ -41,7 +41,7 @@ Run, restarted several times from the last checkpoint:
 
 Each restart read `pop.txt` (the 2,048 schemes of lowest rank at the last checkpoint) with
 `--input-path`, used the next seed (861001, 861002, ...) and passed the cumulative iteration count
-and elapsed time with `--start-iteration` and `--start-elapsed` (both only affect the log). The other settings were the defaults of the tool (expand probability 0.01).
+and elapsed time with `--start-iteration` and `--start-elapsed` (these two only label the log and the checkpoint metadata). The other settings were the defaults of the tool (expand probability 0.01).
 
 The rank-313 scheme appeared at cumulative iteration 177, in the run with seed 861006, on
 11 December 2026. The checkpoint that run started from was not kept, so that run cannot be replayed exactly.

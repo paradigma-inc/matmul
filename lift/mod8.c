@@ -405,13 +405,17 @@ int main(int argc, char **argv) {
                 S8[q] = ((u64)S0[q] + 2 * (u64)aq + 4 * (u64)x[Cc + q]) & 7; }
             bcompute(S8, R, E8); selfcheck = 1; for (long e = 0; e < NE; e++) if (((E8[e] - (u64)T[e]) & 7) != 0) { selfcheck = 0; break; }
             if (!selfcheck) verdict = "SELFCHECK_FAILED";
+            if (selfcheck) {  /* s8.json is written only for a scheme that passed the exact check modulo 8 */
             snprintf(s8path, sizeof s8path, "%s/s8.json", outdir); FILE *f8 = fopen(s8path, "w");
+            if (!f8) { fprintf(stderr, "cannot write %s\n", s8path); return 6; }
             fprintf(f8, "{\"n\":[%d,%d,%d],\"R\":%d,\"modulus\":8,\"tadd\":\"%s\",\"layout\":\"U[r][a=i*n2+j], V[r][b=j*n3+k], W[r][c=k*n1+i]; T[a,b,c]=1 iff a=(i,j),b=(j,k),c=(k,i)\",\n", n1, n2, n3, R, taddspec ? taddspec : "");
             const char *nm[3] = {"u", "v", "w"}; long off[3] = {0, (long)R * nA, (long)R * (nA + nB)}; int sz[3] = {nA, nB, nC};
             for (int tt = 0; tt < 3; tt++) { fprintf(f8, "\"%s\":[\n", nm[tt]);
                 for (int r = 0; r < R; r++) { fprintf(f8, "["); for (int i = 0; i < sz[tt]; i++) fprintf(f8, "%s%d", i ? "," : "", (int)S8[off[tt] + (long)r * sz[tt] + i]); fprintf(f8, "]%s\n", r + 1 < R ? "," : ""); }
                 fprintf(f8, "]%s\n", tt < 2 ? "," : ""); }
-            fprintf(f8, "}\n"); fclose(f8); free(S8); free(E8);
+            fprintf(f8, "}\n"); fclose(f8);
+            }
+            free(S8); free(E8);
         }
         mzd_free(A2); free(x); free(isp);
     }

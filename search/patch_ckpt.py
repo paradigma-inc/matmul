@@ -159,14 +159,15 @@ def main(tree):
     # apply from the bottom of each file up, so earlier line numbers stay valid
     for rel, i, n, *txt in sorted(EDITS, key=lambda e: (e[0], -e[1])):
         lines[rel][i:i + n] = "".join(txt).splitlines(keepends=True)
-    for rel, ls in lines.items():
-        t = "".join(ls)
+    patched = {rel: "".join(ls) for rel, ls in lines.items()}
+    for rel, t in patched.items():  # check every file before writing any of them
         got = hashlib.sha256(t.encode()).hexdigest()
         if got != PATCHED_SHA[rel]:
             print("RESULT MISMATCH", rel, got)
             sys.exit(3)
+    for rel, t in patched.items():
         open(os.path.join(tree, rel), "w").write(t)
-        print("patched", rel, got)
+        print("patched", rel, PATCHED_SHA[rel])
     print("PATCH OK", len(EDITS), "edits")
 
 

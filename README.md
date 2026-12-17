@@ -1,8 +1,8 @@
 # A rank-313 scheme for 7×7×9 matrix multiplication over Q
 
 This repository contains an explicit bilinear scheme that multiplies a 7×7 matrix by a 7×9 matrix
-with **313 multiplications**, using rational coefficients. As usual, only multiplications between
-matrix entries are counted; additions and multiplications by constants are not.
+with **313 multiplications**, using rational coefficients. As usual, only the products of two linear
+combinations of matrix entries are counted; additions and multiplications by constants are not.
 
 The best scheme listed for this format in the public catalogues we checked on 17 December 2026
 has 314 multiplications (see [Context](#context)). To the best of our knowledge a scheme with 313
@@ -17,7 +17,7 @@ multiplications over Q is new. We cannot rule out unpublished results.
 | Coefficients | integers and fractions with denominator 3 or 9, i.e. the ring Z[1/3] |
 | Nonzero coefficients | 9,923, of which 852 are not integers |
 | Products with a non-integer coefficient | 41 of 313 |
-| Products that stay non-integral however their three factors are rescaled | 38 of 313 |
+| Products that cannot be made integral by rescaling their three factors (by constants with product 1) | 38 of 313 |
 | Largest coefficient in absolute value | 12 |
 | Best rank previously listed over Q | 314 |
 
@@ -31,9 +31,14 @@ What this is **not**:
 - It is not a new result modulo 2. A rank-313 scheme for 7×7×9 over GF(2) was already public
   (A. Perminov, FastMatrixMultiplication, commit `30ca877f`, 26 November 2025,
   `schemes/results/improved_Z2/7x7x9_m313_Z2.json`). That scheme has no lift modulo 4, so it is not the
-  reduction of an integer scheme or of a rational scheme with odd denominators; ours is a different one
+  reduction of an integer scheme or of a rational scheme with odd denominators; ours was lifted from a
+  different scheme modulo 2, not equivalent to it
   (see [Perminov's GF(2) scheme does not lift modulo 4](#perminovs-gf2-scheme-does-not-lift-modulo-4)).
+- It is not a combination of schemes for smaller formats. The best such combination we found in the
+  catalogues (a 2×2×2 block recombination of smaller schemes, listed by the Lille catalogue and by
+  MatMulCatalog) has rank 315 over Q. The scheme here comes from a search modulo 2 followed by lifting.
 - It is not a claim of optimality. We do not know whether 312 is possible.
+- It is not a claim about the number of additions, running time or numerical stability.
 
 ## Files
 
@@ -91,8 +96,9 @@ the lifts S + 2X are the solutions of one linear system J x = b over GF(2). If a
 to 0 = 1, the system has no solution and S does not lift modulo 4.
 
 `certificates/perminov_7x7x9_m313_Z2_mod4.txt` lists 5,850 such equations for Perminov's published scheme.
-That scheme is no longer in the master branch of FastMatrixMultiplication (the GF(2) schemes were removed
-on 29 March 2026), but it is in the repository history:
+That scheme is no longer in the master branch of FastMatrixMultiplication (the file was moved to
+`schemes/results/Z2/` on 5 February 2026 and the GF(2) schemes were removed on 29 March 2026, UTC), but it
+is in the repository history:
 
 https://github.com/dronperminov/FastMatrixMultiplication/blob/30ca877f/schemes/results/improved_Z2/7x7x9_m313_Z2.json
 
@@ -100,13 +106,22 @@ https://github.com/dronperminov/FastMatrixMultiplication/blob/30ca877f/schemes/r
 download that file, save it as `7x7x9_m313_Z2_perminov.json` and run:
 
 ```
+python3 verify.py 7x7x9_m313_Z2_perminov.json --mod 2
 python3 verify.py 7x7x9_m313_Z2_perminov.json --cert certificates/perminov_7x7x9_m313_Z2_mod4.txt
 ```
 
-Expected output: `... nonzero coefficients in the sum 0 right-hand side 1 -> valid: no lift modulo 4`.
-So the published GF(2) scheme is not the reduction of any scheme over Z, or over Q with odd denominators. The scheme
-in this repository was lifted from a different GF(2) scheme, `7x7x9_m313_Z2.json`, found by a separate search
-(see `search/`). The two have no product in common.
+The first command checks that the file is a scheme of rank 313 modulo 2. The second checks the certificate;
+its expected output is `... nonzero coefficients in the sum 0 right-hand side 1 -> valid: no lift modulo 4`.
+So the published GF(2) scheme is not the reduction of any scheme over Z, or over Q with odd denominators.
+The same holds for every scheme equivalent to it under the symmetries of the format (changes of basis,
+permutations of the products, and the transposition symmetry of the format), because every
+invertible matrix over GF(2) is the reduction of an invertible matrix modulo 4. This is not a defect of that
+scheme: schemes over GF(2) often do not lift.
+
+The scheme in this repository was lifted from a different GF(2) scheme, `7x7x9_m313_Z2.json`, found by a
+separate search (see `search/`). The two have no product in common, and they are not equivalent: among the
+313 left factors, read as 7×7 matrices over GF(2), 172 have rank one in our scheme and 146 in Perminov's,
+and the symmetries preserve these ranks.
 
 ## How to reproduce
 
@@ -118,10 +133,12 @@ lift/reproduce.sh WORKDIR
 
 This compiles `lift/mod8.c` and `lift/hensel.c`, lifts `7x7x9_m313_Z2.json` to a scheme valid modulo 8
 and then up to modulo 2^11, reconstructs the fractions, verifies the result and compares it with
-`7x7x9_m313_Q.json`. It needs Linux on x86-64, gcc 11 or later with OpenMP, Python 3 with numpy and the
-[M4RI](https://github.com/malb/m4ri) library, release 20240729 or later (not included); about 20 GB of RAM and about 35 minutes on
-16 threads. The raw output has sha256 `291f12d53b6b4b233e53667cf7e2e05fd87d3e618304a92ac7ad03ee552f427e`;
-`7x7x9_m313_Q.json` is the same scheme with the readable fields of the catalogue format added.
+`7x7x9_m313_Q.json`. It needs Linux on x86-64 with AVX2, gcc 11 or later with OpenMP, Python 3 with numpy
+and the [M4RI](https://github.com/malb/m4ri) library, release 20240729 (tag `release-20240729`) or later (not included); about
+20 GB of RAM and about 35 minutes on 16 threads. The script stops with an error if an intermediate result
+differs from the expected one. The raw output has sha256
+`291f12d53b6b4b233e53667cf7e2e05fd87d3e618304a92ac7ad03ee552f427e`; `7x7x9_m313_Q.json` is the same scheme
+with the readable fields of the catalogue format added.
 
 The search modulo 2 that produced `7x7x9_m313_Z2.json` is a randomised GPU search. Its settings and
 the patch we applied to the search tool are in [`search/`](search/README.md), but running it again is not
@@ -143,8 +160,8 @@ present.
 ## How it was obtained
 
 1. **Starting point.** The public rank-314 scheme for 7×7×9 with coefficients in {−1, 0, 1} by
-   Merlijn Witteveen ([MerlijnW70/fmm-schemes](https://github.com/MerlijnW70/fmm-schemes)), as distributed in
-   FastMatrixMultiplication (`schemes/known/MerlijnW70_fmm_schemes/7x7x9_m314_ZT.json`, commit `17eeaf7e`),
+   Merlijn S. Witteveen ([MerlijnW70/fmm-schemes](https://github.com/MerlijnW70/fmm-schemes)), as distributed in
+   FastMatrixMultiplication (`schemes/known/MerlijnW70_fmm_schemes/7x7x9_m314_ZT.json`, as of commit `17eeaf7e`),
    reduced modulo 2.
 2. **Search modulo 2.** A flip-graph search over GF(2) with
    [FlipGraphGPU](https://github.com/dronperminov/FlipGraphGPU) by A. Perminov (commit `ca8ac1c0`,
@@ -153,16 +170,19 @@ present.
    schemes were reloaded. A scheme of rank 313 modulo 2 appeared on 11 December 2026. None of its 313
    products coincides with a product of the rank-313 scheme over GF(2) mentioned above.
 3. **Lifting.** The scheme modulo 2 was lifted 2-adically. The correction modulo 4 is a solution of a
-   linear system, but the plain solution (free variables set to zero) does not lift to modulo 8. Solving the
-   conditions modulo 4 and modulo 8 jointly gives a scheme valid modulo 8; it differs from the plain
-   solution modulo 4 in a single free coordinate. From there, one linear system per step (with the free variables chosen as in
-   `BinaryLifter`) leads up to modulo 2^11 = 2048, with all Brent equations holding at every level. The step-by-step lifting and the
-   reconstruction in `lift/hensel.c` follow the `BinaryLifter` of
-   [ternary_flip_graph](https://github.com/dronperminov/ternary_flip_graph) by A. Perminov (commit `1ab814b3`);
-   the joint step modulo 8 is in `lift/mod8.c`.
+   linear system with 1,277 free variables. In our runs the solution with all free variables set to zero did
+   not extend to modulo 8, and neither did two random ones. Solving the conditions modulo 4 and modulo 8
+   jointly (`lift/mod8.c`) gives a scheme valid modulo 8; modulo 4 it differs from the solution with all
+   free variables zero in the value of a single free variable. From modulo 8 on there is one linear system
+   per step, up to modulo 2^11 = 2048, with all Brent equations holding at every level. These steps and the
+   reconstruction are in `lift/hensel.c`, our implementation of the algorithm of the `BinaryLifter` of
+   [ternary_flip_graph](https://github.com/dronperminov/ternary_flip_graph) by A. Perminov (commit `1ab814b3`):
+   free variables set to zero, plus the constraints of that lifter that keep reconstructible coefficients
+   reconstructible. In this run the constraints take effect only at the last step, from 2^10 to 2^11, where
+   they fix 54,773 of the 54,775 coefficients. We did not run the original `BinaryLifter` program on this scheme.
 4. **Rational reconstruction.** Each coefficient modulo M was matched to a fraction with numerator and
-   denominator at most ⌊√(M/2)⌋ in absolute value (32 for M = 2048). M = 2048 is the first modulus at which
-   the reconstructed fractions form a valid scheme. The denominators that appear are 1, 3 and 9.
+   denominator at most ⌊√(M/2)⌋ in absolute value (32 for M = 2048). In this run M = 2048 is the first
+   modulus at which the reconstructed fractions form a valid scheme. The denominators that appear are 1, 3 and 9.
 5. **Exact check.** The resulting rational scheme satisfies all Brent equations exactly. This last step is
    the proof: it does not depend on how the scheme was found.
 
@@ -175,7 +195,8 @@ is on [Flywheel](https://flywheel.paradigma.inc/g/5869db46-6c69-454f-a725-3d14ef
 Catalogues consulted on 17 December 2026, all listing 314 as the best rank for 7×7×9 over Q:
 
 - [FastMatrixMultiplication](https://github.com/dronperminov/FastMatrixMultiplication) (A. Perminov)
-- [FMM catalogue, University of Lille](https://fmm.univ-lille.fr) (A. Sedoglavic)
+- [FMM catalogue, University of Lille](https://fmm.univ-lille.fr) (A. Sedoglavic): 314 in the index and in
+  the machine-readable digest; the page of the format still showed a construction of rank 315
 - [MatMulCatalog](https://www.solven.eu/matmulcatalog/) (solven-eu)
 
 For reference, rank 313 for ⟨7,7,9⟩ gives the bound ω ≤ 3·log 313 / log 441 ≈ 2.8311
@@ -183,14 +204,18 @@ For reference, rank 313 for ⟨7,7,9⟩ gives the bound ω ≤ 3·log 313 / log 
 
 ## Credits
 
-This result builds directly on the rank-314 scheme by Merlijn Witteveen and on the FlipGraphGPU
+This result builds directly on the rank-314 scheme by Merlijn S. Witteveen (*New fast matrix multiplication
+schemes*, version 1.3, 2026, [doi:10.5281/zenodo.22943995](https://doi.org/10.5281/zenodo.22943995)) and on the FlipGraphGPU
 search tool by A. Perminov. The lifting code follows the `BinaryLifter` of ternary_flip_graph, also by
 A. Perminov. The rank-313 scheme over GF(2) by A. Perminov is the closest earlier result.
+The flip-graph method is due to M. Kauers and J. Moosbauer (Flip graphs for matrix multiplication,
+ISSAC 2023, [arXiv:2212.01175](https://arxiv.org/abs/2212.01175)). Lifting schemes found modulo 2 by Hensel
+lifting and rational reconstruction is established practice in this area; we do not claim the method as new.
 The public catalogues listed above are our reference for the state of the art.
 
 ## Licence
 
-The contents of this repository are released by Paradigma under the
+Except as noted below, the contents of this repository are released by Paradigma under the
 [Apache License 2.0](LICENSE).
 
 `lift/hensel.c` is adapted from the `BinaryLifter` of ternary_flip_graph (Copyright (c) 2025 Andrew Perminov),
@@ -198,10 +223,12 @@ which is distributed under the MIT License; the notice is reproduced at the top 
 
 The two scheme files and `search/7x7x9_m314_Z2_start.txt` are derived from the rank-314 scheme by
 Merlijn S. Witteveen (Copyright 2026 Merlijn S. Witteveen), which is licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: reduction modulo 2, flip-graph
-search and lifting, as described above.
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); that licence continues to apply to them.
+Changes: reduction modulo 2, flip-graph search and lifting, as described above.
 
-M4RI (GPL-2.0-or-later) and FlipGraphGPU are not included in this repository.
+M4RI (GPL-2.0-or-later) and FlipGraphGPU are not included in this repository. `search/patch_ckpt.py`
+contains only the lines we added to FlipGraphGPU, not its source. The programs built by `lift/reproduce.sh`
+link against M4RI.
 
 ## Contact
 

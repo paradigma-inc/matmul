@@ -6,7 +6,7 @@ u[r][i*n2+j], v[r][j*n3+k], w[r][k*n1+i]; entries are integers or strings "p/q".
 Checks (1) all (n1 n2)(n2 n3)(n3 n1) Brent equations over Q, (2) ten random integer products,
 (3) the readable formulas "multiplications" and "elements", when the file has them: that they state exactly
 the coefficients in u, v, w.
-With --mod P (a prime), the checks are done modulo P instead (for example --mod 2 for a scheme over GF(2)).
+With --mod P (a prime below 10^9), the checks are done modulo P instead (for example --mod 2 for a scheme over GF(2)).
 
 Usage: python3 verify.py SCHEME.json --cert CERT.txt
 checks a certificate that SCHEME, a scheme over GF(2) with entries 0 and 1, does not lift to a scheme modulo 4.
@@ -36,23 +36,24 @@ def no_duplicates(pairs):
 
 ap = argparse.ArgumentParser(description="Exact verification of a matrix multiplication scheme.")
 ap.add_argument("scheme")
-ap.add_argument("--mod", type=int, default=0, metavar="P", help="check modulo the prime P instead of over Q")
+ap.add_argument("--mod", type=int, default=None, metavar="P", help="check modulo the prime P (below 10^9) instead of over Q")
 ap.add_argument("--cert", metavar="CERT.txt", help="check a certificate that a GF(2) scheme has no lift modulo 4")
 args = ap.parse_args()
-need(not (args.mod and args.cert), "--mod and --cert cannot be used together")
-P, CERT = (2 if args.cert else args.mod), args.cert
-need(P == 0 or (P >= 2 and all(P % q for q in range(2, int(P ** 0.5) + 1))), "--mod needs a prime")
+need(args.mod is None or not args.cert, "--mod and --cert cannot be used together")
+need(args.mod is None or (2 <= args.mod < 10 ** 9 and all(args.mod % q for q in range(2, int(args.mod ** 0.5) + 1))),
+     "--mod needs a prime below 10^9")
+P, CERT = (2 if args.cert else (args.mod or 0)), args.cert  # P = 0 means: over Q
 
 try:
     with open(args.scheme, encoding="utf-8") as fh:
         d = json.load(fh, object_pairs_hook=no_duplicates)
-except (OSError, ValueError) as exc:
-    fail("cannot read %s: %s" % (args.scheme, exc))
+except (OSError, ValueError, RecursionError) as exc:
+    fail("cannot read %s: %s" % (args.scheme, str(exc)[:200]))
 need(isinstance(d, dict) and all(key in d for key in ("n", "u", "v", "w")), "the file needs the fields n, u, v, w")
 need(isinstance(d["n"], list) and len(d["n"]) == 3 and all(type(x) is int and x > 0 for x in d["n"]),
      "n must be three positive integers")
 n1, n2, n3 = d["n"]
-NUMBER = re.compile(r"-?\d+(/\d+)?")
+NUMBER = re.compile(r"-?[0-9]{1,40}(/[0-9]{1,40})?")
 
 
 def reduce(x):
@@ -63,7 +64,7 @@ def reduce(x):
 
 
 def coef(x):
-    need(type(x) is int or (isinstance(x, str) and NUMBER.fullmatch(x)), "entry %r is not an integer or a string p/q" % (x,))
+    need(type(x) is int or (isinstance(x, str) and NUMBER.fullmatch(x)), "entry %s is not an integer or a string p/q" % repr(x)[:60])
     need(not isinstance(x, str) or "/" not in x or int(x.split("/")[1]) != 0, "entry %r has denominator 0" % (x,))
     return reduce(Fr(x))
 
@@ -74,7 +75,7 @@ for key, size in (("u", n1 * n2), ("v", n2 * n3), ("w", n3 * n1)):
 U, V, W = ([[coef(x) for x in row] for row in d[key]] for key in ("u", "v", "w"))
 R = len(U)
 need(R > 0 and len(V) == R and len(W) == R, "u, v and w must have the same number of rows")
-need(d.get("m", R) == R, "m does not match the number of products")
+need("m" not in d or (type(d["m"]) is int and d["m"] == R), "m does not match the number of products")
 
 if CERT:
     # The lift S + 2X is a scheme modulo 4 iff J x = b over GF(2), with b = (T - B(S)) / 2 and J the derivative of B at S.
@@ -83,9 +84,11 @@ if CERT:
     nB, nC = n2 * n3, n3 * n1
     try:
         with open(CERT, encoding="utf-8") as fh:
-            Y = [int(line) for line in fh if line.strip()]
+            lines = [line.strip() for line in fh if line.strip()]
     except (OSError, ValueError) as exc:
         fail("cannot read %s: %s" % (CERT, exc))
+    need(all(re.fullmatch(r"[0-9]{1,18}", line) for line in lines), "the certificate must list one equation index per line")
+    Y = [int(line) for line in lines]
     need(len(Y) > 0 and len(set(Y)) == len(Y), "the certificate must list distinct equations")
     need(all(0 <= e < n1 * n2 * nB * nC for e in Y), "equation index out of range")
     gU, gV, gW = ([[0] * len(row) for row in L] for L in (d["u"], d["v"], d["w"]))
@@ -151,7 +154,7 @@ print("10 random products correct" if wrong == 0 else "%d of 10 random products 
 bad += wrong
 
 # (3) readable formulas, each field checked when present. Indices are single digits, as in the catalogue format.
-term = re.compile(r"([+-]?)(\d+(?:/\d+)?)?([abm])(\d+)")
+term = re.compile(r"([+-]?)([0-9]{1,40}(?:/[0-9]{1,40})?)?([abm])([0-9]{1,9})")
 
 
 def parse(expr):
@@ -160,7 +163,7 @@ def parse(expr):
         expr = expr.replace("\u2295", "+")  # the catalogue writes sums over GF(2) with the XOR sign
     out, pos = [], 0
     for t in term.finditer(expr):
-        need(t.start() == pos, "cannot read %r" % expr)
+        need(t.start() == pos and (pos == 0 or t.group(1)), "cannot read %r" % expr)  # a sign between any two terms
         pos = t.end()
         need(t.group(2) is None or "/" not in t.group(2) or int(t.group(2).split("/")[1]) != 0, "cannot read %r" % expr)
         out.append((Fr(-1 if t.group(1) == "-" else 1) * Fr(t.group(2) or 1), t.group(3), t.group(4)))
@@ -207,7 +210,7 @@ if "elements" in d:
     seen = set()
     for f in F:
         name, rhs = f.split("=", 1)
-        pos = re.fullmatch(r"c(\d)(\d)", name.strip())
+        pos = re.fullmatch(r"c([0-9])([0-9])", name.strip())
         need(pos is not None, "cannot read the name %r" % name.strip())
         i, k = int(pos.group(1)) - 1, int(pos.group(2)) - 1
         need(0 <= i < n1 and 0 <= k < n3 and (i, k) not in seen, "unexpected output entry %r" % name.strip())

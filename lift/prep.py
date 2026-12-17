@@ -163,6 +163,8 @@ def main():
     o.write(a.out)
     nfp = len(set(r['fp'] for r in o.recs))
     print(json.dumps(dict(out=a.out, **stats, distinct_fp=nfp)))
+    if stats['invalid']:
+        sys.exit(1)
 
 
 if __name__ == '__main__':

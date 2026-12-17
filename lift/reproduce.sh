@@ -2,8 +2,8 @@
 # Reproduces the rank-313 scheme over Q for 7x7x9 from the rank-313 scheme over GF(2):
 #   prep -> mod8 (joint lift to Z/8) -> hensel (2-adic lifting and rational reconstruction) -> checks.
 # Usage: lift/reproduce.sh WORKDIR        (run from the repository root; WORKDIR is created)
-# Needs: bash, gcc >= 11 with OpenMP on x86-64, python3 with numpy, and the M4RI library, release 20240729
-#   or later (tested with release 20250128). If M4RI is not in the default compiler paths, set M4RI_PREFIX to its install prefix.
+# Needs: Linux on x86-64 with AVX2 (the build uses -march=x86-64-v3), bash, gcc >= 11 with OpenMP, python3 with
+#   numpy, and the M4RI library, tag release-20240729 or later (tested with release 20250128). If M4RI is not in the default compiler paths, set M4RI_PREFIX to its install prefix.
 # Resources: about 20 GB of RAM; about 35 minutes on 16 threads.
 # Every stage is skipped if its output already exists, so the script can be run again after an interruption.
 set -uo pipefail
@@ -19,7 +19,7 @@ CF="-O3 -march=x86-64-v3 -std=gnu11"
 [ -x "$W"/bin/hensel ] || gcc $CF "$S"/lift/hensel.c -o "$W"/bin/hensel -lm4ri -lm || { echo "hensel build failed"; exit 3; }
 
 say "2. prep: pack the GF(2) scheme"
-[ -s "$W"/pk/S313.bin ] || python3 "$S"/lift/prep.py --check --json "$S"/7x7x9_m313_Z2.json --out "$W"/pk/S313 || { echo "prep failed"; exit 4; }
+[ -s "$W"/pk/S313.bin ] || python3 "$S"/lift/prep.py --check --json "$S"/7x7x9_m313_Z2.json --out "$W"/pk/S313 || { echo "prep failed: the GF(2) scheme is not valid or could not be packed"; exit 4; }
 
 say "3. mod8: a scheme valid modulo 8"
 if [ ! -s "$W"/m8/s8.json ]; then
@@ -28,9 +28,12 @@ if [ ! -s "$W"/m8/s8.json ]; then
   rm -rf "$W"/m8 && mv "$W"/m8.tmp "$W"/m8
 fi
 tail -1 "$W"/m8/stdout.txt | cut -c1-200
-[ -s "$W"/m8/s8.json ] || { echo "no s8.json: mod8 did not find a lift to Z/8"; exit 5; }
-echo "  s8.json sha256 $(sha256sum "$W"/m8/s8.json | cut -c1-64)"
-echo "  expected       e2e52c7322f24744593ce64dbd7b0ca085b775934070324d1276feea8e78ec9a"
+if ! tail -1 "$W"/m8/stdout.txt | grep -q '"verdict":"SOLVED_M8"' || ! tail -1 "$W"/m8/stdout.txt | grep -q '"selfcheck":1' || [ ! -s "$W"/m8/s8.json ]; then
+  echo "mod8 did not produce a scheme valid modulo 8; last lines of its error output:"; tail -5 "$W"/m8/stderr.txt; exit 5
+fi
+H=$(sha256sum "$W"/m8/s8.json | cut -c1-64)
+echo "  s8.json sha256 $H"
+[ "$H" = e2e52c7322f24744593ce64dbd7b0ca085b775934070324d1276feea8e78ec9a ] || { echo "unexpected sha256 for s8.json"; exit 5; }
 
 say "4. hensel: lift from modulo 8 upwards and reconstruct the fractions"
 if [ ! -s "$W"/h8/state.bin ]; then
@@ -48,9 +51,10 @@ if ! grep -qs '"verdict"' "$W"/h8/log.jsonl; then
 fi
 tail -1 "$W"/h8/log.jsonl | cut -c1-300
 C="$W"/h8/candidate_7x7x9_m313_Q.json
-[ -s "$C" ] || { echo "no candidate"; exit 7; }
-echo "  candidate sha256 $(sha256sum "$C" | cut -c1-64)"
-echo "  expected         291f12d53b6b4b233e53667cf7e2e05fd87d3e618304a92ac7ad03ee552f427e"
+[ -s "$C" ] || { echo "no candidate; last lines of the error output of hensel:"; tail -5 "$W"/h8/err.log; exit 7; }
+H=$(sha256sum "$C" | cut -c1-64)
+echo "  candidate sha256 $H"
+[ "$H" = 291f12d53b6b4b233e53667cf7e2e05fd87d3e618304a92ac7ad03ee552f427e ] || { echo "unexpected sha256 for the candidate"; exit 7; }
 
 say "5. checks"
 python3 -I "$S"/verify.py "$C" || exit 8
