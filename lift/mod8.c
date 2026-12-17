@@ -4,7 +4,7 @@
  *   g_e(a) = d1_e + sum_{i<j in supp J_e} a_i a_j + Q_e(a),   Q_e = sum_r [a_U a_V W + a_U V a_W + U a_V a_W],
  *   D = T - B(S0), d = D/2, b = d & 1, d1 = (d >> 1) & 1 (floor).
  * a = p + sum_s z_s kappa_s (RREF of [J|b]); Sigma (sign flips, GL tangents) in ker J is quotiented out (z_s = 0 on pivots of Sigma_z).
- * Linearisation over GF(2): unknowns [c (N) | z (n_eff) | m_st, s<t (n_eff choose 2)], rhs const (v2 order). Consistency by RREF of M^T.
+ * Linearisation over GF(2): unknowns [c (N) | z (n_eff) | m_st, s<t (n_eff choose 2)], rhs const. Consistency by RREF of M^T.
  * Quadratic part per equation via Gram trick: sum_{i<j} (k_is k_jt + k_it k_js) = sum_{i!=j} k_is k_jt.
  * Layout: U (R x nA, a=i*n2+j), V (R x nB, b=j*n3+k), W (R x nC, c=k*n1+i); var idx U_r[a]=r*nA+a, V_r[b]=R*nA+r*nB+b, W_r[c]=R*(nA+nB)+r*nC+c;
  * eq idx e=(a*nB+b)*nC+c; T[e]=1 iff a=(i,j), b=(j,k), c=(k,i).
@@ -326,7 +326,7 @@ int main(int argc, char **argv) {
     We = (neff + 63) / 64; if (We < 1) We = 1;
     npairs = (long)neff * (neff - 1) / 2;
     poff = malloc((neff + 1) * sizeof(long)); { long o = 0; for (int s = 0; s < neff; s++) { poff[s] = o; o += neff - 1 - s; } }
-    Cc = 0; Cz = NV; Cm = NV + neff; Ctot = Cm + npairs;   /* order [c | z | m]: c takes pivots first, so free z/m default to 0 (v2, lead-01) */
+    Cc = 0; Cz = NV; Cm = NV + neff; Ctot = Cm + npairs;   /* order [c | z | m]: c takes pivots first, so free z/m default to 0 */
     kape = calloc((size_t)NV * We, 8); supo = malloc((NV + 1) * sizeof(long)); long totsup = 0;
     for (long q = 0; q < NV; q++) for (long s = 0; s < nfree; s++) if (effof[s] >= 0 && ((kap[q * Wf + (s >> 6)] >> (s & 63)) & 1)) { long e2 = effof[s]; kape[q * We + (e2 >> 6)] |= 1ULL << (e2 & 63); totsup++; }
     supl = malloc((totsup + 1) * sizeof(uint16_t)); { long o = 0; for (long q = 0; q < NV; q++) { supo[q] = o; for (int s = 0; s < neff; s++) if ((kape[q * We + (s >> 6)] >> (s & 63)) & 1) supl[o++] = (uint16_t)s; } supo[NV] = o; }

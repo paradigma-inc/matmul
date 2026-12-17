@@ -2,8 +2,8 @@
 # Reproduces the rank-313 scheme over Q for 7x7x9 from the rank-313 scheme over GF(2):
 #   prep -> mod8 (joint lift to Z/8) -> hensel (2-adic lifting and rational reconstruction) -> checks.
 # Usage: lift/reproduce.sh WORKDIR        (run from the repository root; WORKDIR is created)
-# Needs: bash, gcc >= 11 with OpenMP on x86-64, python3 with numpy, and the M4RI library (tested with
-#   release 20250128). If M4RI is not in the default compiler paths, set M4RI_PREFIX to its install prefix.
+# Needs: bash, gcc >= 11 with OpenMP on x86-64, python3 with numpy, and the M4RI library, release 20240729
+#   or later (tested with release 20250128). If M4RI is not in the default compiler paths, set M4RI_PREFIX to its install prefix.
 # Resources: about 20 GB of RAM; about 35 minutes on 16 threads.
 # Every stage is skipped if its output already exists, so the script can be run again after an interruption.
 set -uo pipefail
@@ -30,7 +30,7 @@ fi
 tail -1 "$W"/m8/stdout.txt | cut -c1-200
 [ -s "$W"/m8/s8.json ] || { echo "no s8.json: mod8 did not find a lift to Z/8"; exit 5; }
 echo "  s8.json sha256 $(sha256sum "$W"/m8/s8.json | cut -c1-64)"
-echo "  expected       e2e52c73..."
+echo "  expected       e2e52c7322f24744593ce64dbd7b0ca085b775934070324d1276feea8e78ec9a"
 
 say "4. hensel: lift from modulo 8 upwards and reconstruct the fractions"
 if [ ! -s "$W"/h8/state.bin ]; then

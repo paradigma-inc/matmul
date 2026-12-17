@@ -3,9 +3,9 @@
 Adds a periodic dump of the lowest-rank schemes, restart offsets and a clean stop on SIGTERM/SIGUSR1.
 It does not change the search itself.
 
-FlipGraphGPU is by A. Perminov and is not included here. This file contains no text of it: each edit is given by
-line number in the pinned file, as (file, first line, number of lines removed, lines inserted), and only the inserted
-lines are written out. The pinned files are checked by SHA-256 before patching, and the patched files after.
+FlipGraphGPU is by A. Perminov and is not included here. This file does not reproduce its source: each edit is given
+by line number in the pinned file, as (file, first line, number of lines removed, lines inserted), and only the inserted
+or modified lines are written out. The pinned files are checked by SHA-256 before patching, and the patched files after.
 
 Usage: python3 patch_ckpt.py <FlipGraphGPU checkout at ca8ac1c0>
 """
